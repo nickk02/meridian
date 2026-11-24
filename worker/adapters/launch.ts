@@ -14,7 +14,7 @@ interface Launch {
   net: string;
   status?: { abbrev?: string; name?: string };
   launch_service_provider?: { name?: string };
-  pad?: { name?: string; latitude?: string | number; longitude?: string | number };
+  pad?: { name?: string; latitude?: string | number | null; longitude?: string | number | null };
 }
 interface LaunchResp {
   results: Launch[] | null;
@@ -23,10 +23,14 @@ interface LaunchResp {
 export function normalizeLaunches(resp: LaunchResp): IngestObject[] {
   const out: IngestObject[] = [];
   for (const l of resp.results ?? []) {
-    const lat = Number(l.pad?.latitude);
-    const lon = Number(l.pad?.longitude);
+    const latitude = l.pad?.latitude;
+    const longitude = l.pad?.longitude;
+    if (latitude == null || longitude == null || String(latitude).trim() === "" || String(longitude).trim() === "") continue;
+    const lat = Number(latitude);
+    const lon = Number(longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const ts = Date.parse(l.net);
+    if (!Number.isFinite(ts)) continue;
     out.push({
       id: `LAUNCH-${l.id}`,
       type: "LAUNCH",
@@ -34,7 +38,7 @@ export function normalizeLaunches(resp: LaunchResp): IngestObject[] {
       lat,
       lon,
       severity: 1,
-      ts: Number.isFinite(ts) ? ts : 0,
+      ts,
       source: "launchlibrary",
       props: {
         net: l.net,

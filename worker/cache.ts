@@ -15,17 +15,24 @@ export async function cachedFetchJson<T>(
   init?: RequestInit,
 ): Promise<T> {
   if (cache) {
-    const hit = await cache.get(key);
-    if (hit !== null) return JSON.parse(hit) as T;
+    try {
+      const hit = await cache.get(key);
+      if (hit !== null) return JSON.parse(hit) as T;
+    } catch {
+      // A failed cache read or invalid cached JSON must not block the feed.
+    }
   }
+  const headers = new Headers(init?.headers);
+  if (!headers.has("user-agent")) headers.set("user-agent", "meridian/0.1 (open-data ingest)");
   const res = await fetch(url, {
     ...init,
-    headers: { "user-agent": "meridian/0.1 (open-data ingest)", ...(init?.headers ?? {}) },
+    headers,
   });
   if (!res.ok) {
     throw new Error(`feed ${url} returned ${res.status}`);
   }
   const text = await res.text();
+  const value = JSON.parse(text) as T;
   if (cache && new TextEncoder().encode(text).length <= KV_VALUE_LIMIT_BYTES) {
     try {
       await cache.put(key, text, { expirationTtl: Math.max(60, ttlSeconds) });
@@ -33,5 +40,5 @@ export async function cachedFetchJson<T>(
       /* caching is best-effort; an ingest must not fail because the cache write did */
     }
   }
-  return JSON.parse(text) as T;
+  return value;
 }
