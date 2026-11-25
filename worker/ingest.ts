@@ -18,6 +18,7 @@ import { launchAdapter } from "./adapters/launch";
 import { firmsAdapter } from "./adapters/firms";
 import { capAlertHubAdapter } from "./adapters/capAlertHub";
 import { whoAdapter } from "./adapters/who";
+import { faaAdapter } from "./adapters/faa";
 import { deriveLinks } from "./links";
 import { resolveEntities } from "./entities";
 import { countryAt } from "./geo/reverse";
@@ -36,13 +37,14 @@ const ADAPTERS = [
   usgsSigAdapter,
   capAlertHubAdapter,
   whoAdapter,
+  faaAdapter,
 ];
 
 // Feeds that only run on the gated (hourly) cycle, to bound their write cost.
 // FIRMS is high-volume; the USGS 30-day significant feed is slow-changing; the
 // CAP Alert Hub aggregator is three paginated GraphQL calls, so none of them
 // need the 15-min cron.
-const GATED_SOURCES = new Set(["firms", "usgs_sig", "cap_alerthub"]);
+const GATED_SOURCES = new Set(["firms", "usgs_sig", "cap_alerthub", "faa_nas"]);
 
 // Every source maps to exactly one domain (Stage A). Objects inherit their
 // adapter's domain, so a scope is just a domain filter.
@@ -61,6 +63,7 @@ const SOURCE_DOMAIN: Record<string, Domain> = {
   usgs_sig: "seismic",
   cap_alerthub: "environmental",
   who: "health",
+  faa_nas: "transport",
 };
 
 // Static per-source reliability for the confidence score (Stage D).
@@ -68,6 +71,7 @@ const RELIABILITY: Record<string, number> = {
   usgs: 0.98, usgs_sig: 0.98, nws: 0.97, nhc: 0.97, nifc: 0.95, eonet: 0.95,
   gdacs: 0.95, cneos: 0.95, launchlibrary: 0.9, cap_alerthub: 0.9,
   airplanes: 0.85, digitraffic: 0.85, firms: 0.8, who: 0.92,
+  faa_nas: 0.95,
 };
 
 // Fallback source endpoint when a feed item has no per-event URL.
@@ -86,6 +90,7 @@ const SOURCE_URL: Record<string, string> = {
   firms: "https://firms.modaps.eosdis.nasa.gov/",
   cap_alerthub: "https://alerthub.ifrc.org/",
   who: "https://www.who.int/emergencies/disease-outbreak-news",
+  faa_nas: "https://nasstatus.faa.gov/",
 };
 
 // confidence = reliability x recency. Recency decays linearly over a week to a
@@ -127,6 +132,13 @@ function sourceUrlFor(o: IngestObject): string | null {
 // so a landed aircraft or departed vessel drops off the map within the hour.
 const FAST_SOURCES = ["airplanes", "digitraffic"];
 const FAST_PRUNE_MS = 60 * 60 * 1000;
+
+// FAA airport status is a live condition, not history: a closure or delay that
+// has cleared must leave the map. The feed runs on the hourly gated cycle, so
+// the window is 2.5 hours, which tolerates one missed run. The general prune
+// skips AIRPORT objects (they include static anchors), so this one is explicit.
+const STATUS_SOURCES = ["faa_nas"];
+const STATUS_PRUNE_MS = 150 * 60 * 1000;
 
 export interface IngestResult {
   ran: number;
@@ -295,7 +307,15 @@ export async function runIngest(
     )
     .bind(...FAST_SOURCES, ran - FAST_PRUNE_MS)
     .run();
-  const pruned = (prune.meta.changes ?? 0) + (fastPrune.meta.changes ?? 0);
+  const statusPrune = await db
+    .prepare(
+      `DELETE FROM objects WHERE source IN (${STATUS_SOURCES.map(() => "?").join(",")})
+        AND last_seen < ?`,
+    )
+    .bind(...STATUS_SOURCES, ran - STATUS_PRUNE_MS)
+    .run();
+  const pruned =
+    (prune.meta.changes ?? 0) + (fastPrune.meta.changes ?? 0) + (statusPrune.meta.changes ?? 0);
 
   // Rebuild links + incidents only when due (or forced by a manual run).
   let links = -1;
