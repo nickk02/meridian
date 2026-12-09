@@ -69,6 +69,10 @@ Cloudflare Worker (Hono)
   /api/incidents/cross-domain co-causal cross-type incidents
   /api/incident/:id           incident detail + members
   /api/entity/:id     resolved entity + its events
+  /api/risk, /api/risk/:iso3  country risk index with the events behind each score
+  /api/brief/:iso3    cited country brief (Workers AI, every sentence cites events)
+  /mcp                MCP server (Streamable HTTP), read-only tools
+  /api/openapi.json, /llms.txt  machine-readable API description
   /api/action         write audited action + state
   /api/ingest/run     guarded manual ingest (token-protected)
   *                   SPA static assets (Vite build in ./dist)
@@ -136,12 +140,17 @@ Meridian draws only on official, public, free, and legal feeds. Live layers toda
 
 Fast-moving live layers (global AIS vessels, satellites) are kept out of the durable ontology and rendered as overlays: a SQLite-backed Durable Object holds the aisstream.io WebSocket open in bounded windows and serves vessel snapshots, and satellite positions are propagated client-side from orbital elements. Both stay within the free tier.
 
+## Country risk, briefs and programmatic access
+
+The country risk index scores each country 0 to 100 from the events Meridian currently holds, weighted by domain, severity, confidence and age, with each domain capped so one dense feed cannot fill the scale. It is computed at read time, so it costs no D1 writes. Every score lists the events behind it. It measures hazardous activity seen by Meridian's feeds, not a forecast, and countries with denser feeds (the US via NWS) read higher.
+
+Briefs are written by Workers AI from a country's top events. Every sentence must cite those events; uncited sentences are dropped and nothing is returned if none survive. The MCP server at `/mcp` exposes events, incidents, risk and briefs. `tools/meridian-cli.mjs` is a dependency-free command-line client (`MERIDIAN_URL` sets the deployment).
+
 ## Roadmap
 
 Not yet live, in build order:
 
 * Shared-entity and semantic correlation (Vectorize embeddings + Workers AI), beyond the spatio-temporal and cross-domain links shipping today.
-* Grounded event summaries via Workers AI, cited to sources, never invented.
 * Feeds for the empty domains: conflict, political, energy, civic. Transport covers US airports only.
 
 ## Scope and ethics
