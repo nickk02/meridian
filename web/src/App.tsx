@@ -18,6 +18,7 @@ import { Inspector } from "./components/Inspector";
 import { GraphView } from "./components/GraphView";
 import { FeedSheet } from "./components/FeedSheet";
 import { BootOverlay } from "./components/BootOverlay";
+import { RiskPanel } from "./components/RiskPanel";
 
 export function App() {
   const clock = useUtcClock();
@@ -143,6 +144,7 @@ export function App() {
       {tab === "map" && !isMobile && (
         <>
           {overlayChips}
+          <RiskPanel onSelect={setSelectedId} />
           <div className="mer-layerctrl-overlay">{layerControl(true)}</div>
         </>
       )}

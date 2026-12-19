@@ -366,3 +366,34 @@ export async function getNeighbors(
     }),
   }));
 }
+
+// Slim projection for the country risk index. Reads only what scoring needs.
+export async function listRiskInputs(
+  db: D1Database,
+  since: number,
+): Promise<import("./risk").RiskInput[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, name, type, domain, severity, ts, admin0, source, confidence
+         FROM objects
+        WHERE admin0 IS NOT NULL AND ts >= ?1
+          AND type NOT IN ('PORT','CHOKEPOINT','AIRPORT')`,
+    )
+    .bind(since)
+    .all<{
+      id: string; name: string; type: string; domain: string | null;
+      severity: number; ts: number; admin0: string | null;
+      source: string | null; confidence: number | null;
+    }>();
+  return results.map((r) => ({
+    id: r.id,
+    name: r.name,
+    type: r.type,
+    domain: (r.domain ?? "other") as import("../shared/types").Domain,
+    severity: r.severity,
+    ts: r.ts,
+    admin0: r.admin0,
+    source: r.source,
+    confidence: r.confidence ?? 1,
+  }));
+}

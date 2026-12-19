@@ -1385,3 +1385,32 @@ body,
     padding-bottom: 10px;
   }
 }
+
+/* Country risk panel */
+.mer-risk { position: absolute; top: 92px; left: 10px; z-index: 8; font-family: inherit; }
+.mer-risk-btn, .mer-risk-head, .mer-risk-event, .mer-risk-brief, .mer-risk-cite {
+  background: none; border: 0; color: inherit; font: inherit; cursor: pointer; text-align: left;
+}
+.mer-risk-btn {
+  display: flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 11px; letter-spacing: 0.08em;
+  background: rgba(10, 13, 21, 0.9); border: 1px solid var(--mer-border); color: #c5cbd3;
+}
+.mer-risk-panel {
+  margin-top: 6px; width: 300px; max-height: 55vh; overflow: auto; padding: 6px;
+  background: rgba(10, 13, 21, 0.94); border: 1px solid var(--mer-border); backdrop-filter: blur(8px);
+  font-size: 12px; color: #c5cbd3;
+}
+.mer-risk-note { padding: 4px 6px; opacity: 0.7; font-size: 11px; }
+.mer-risk-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; }
+.mer-risk-iso { width: 34px; font-weight: 600; }
+.mer-risk-bar { flex: 1; height: 6px; background: rgba(255, 255, 255, 0.08); }
+.mer-risk-bar i { display: block; height: 100%; }
+.mer-risk-score { width: 24px; text-align: right; }
+.mer-risk-delta { width: 28px; text-align: right; opacity: 0.6; }
+.mer-risk-detail { padding: 2px 6px 8px 6px; }
+.mer-risk-band { font-size: 10px; letter-spacing: 0.08em; margin-bottom: 4px; }
+.mer-risk-event { display: block; width: 100%; padding: 2px 0; }
+.mer-risk-event small { opacity: 0.55; margin-left: 4px; }
+.mer-risk-brief { margin-top: 4px; padding: 3px 8px; border: 1px solid var(--mer-border); }
+.mer-risk-text { margin-top: 6px; line-height: 1.4; }
+.mer-risk-cite { display: block; margin-top: 3px; font-size: 11px; opacity: 0.7; text-decoration: underline; }

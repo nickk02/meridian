@@ -21,6 +21,10 @@ import { runIngest } from "./ingest";
 import { correlateSemantic } from "./semantic";
 import { cachedFetchJson } from "./cache";
 import { ActionBody, applyAction } from "./actions";
+import { loadRisk } from "./riskData";
+import { getBrief } from "./brief";
+import { handleRpc } from "./mcp";
+import { OPENAPI, LLMS_TXT } from "./openapi";
 
 // The AIS collector Durable Object must be exported from the Worker entry.
 export { AisCollector } from "./ais";
@@ -197,6 +201,65 @@ app.get("/api/ais", async (c) => {
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 });
+
+
+app.get("/api/openapi.json", (c) => c.json(OPENAPI));
+app.get("/llms.txt", (c) => c.text(LLMS_TXT));
+
+app.get("/api/risk", async (c) => {
+  const d = db(c);
+  if (!d) return c.json(NO_DB, 503);
+  const limit = clampLimit(c.req.query("limit"), 100, 300);
+  return c.json((await loadRisk(d, c.env.CACHE, Date.now())).slice(0, limit));
+});
+
+function parseIso3(raw: string): string | null {
+  return /^[A-Za-z]{3}$/.test(raw) ? raw.toUpperCase() : null;
+}
+
+app.get("/api/risk/:iso3", async (c) => {
+  const d = db(c);
+  if (!d) return c.json(NO_DB, 503);
+  const iso3 = parseIso3(c.req.param("iso3"));
+  if (!iso3) return c.json({ error: "iso3 must be a three-letter code" }, 400);
+  const hit = (await loadRisk(d, c.env.CACHE, Date.now())).find((r) => r.iso3 === iso3);
+  return hit ? c.json(hit) : c.json({ error: "no recent events for this country" }, 404);
+});
+
+app.get("/api/brief/:iso3", async (c) => {
+  const d = db(c);
+  if (!d) return c.json(NO_DB, 503);
+  if (!c.env.AI) return c.json({ error: "AI not bound" }, 503);
+  const iso3 = parseIso3(c.req.param("iso3"));
+  if (!iso3) return c.json({ error: "iso3 must be a three-letter code" }, 400);
+  const now = Date.now();
+  const risk = (await loadRisk(d, c.env.CACHE, now)).find((r) => r.iso3 === iso3);
+  if (!risk) return c.json({ error: "no recent events for this country" }, 404);
+  try {
+    const brief = await getBrief(c.env.AI, c.env.CACHE, risk, now);
+    return brief ? c.json(brief) : c.json({ error: "no grounded brief available" }, 404);
+  } catch {
+    return c.json({ error: "brief generation failed" }, 502);
+  }
+});
+
+// MCP over Streamable HTTP. Stateless: each POST is answered with plain JSON.
+app.post("/mcp", async (c) => {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400);
+  }
+  const ctx = { db: c.env.DB, cache: c.env.CACHE, ai: c.env.AI };
+  if (Array.isArray(body)) {
+    const out = (await Promise.all(body.slice(0, 20).map((m) => handleRpc(m, ctx)))).filter((r) => r !== null);
+    return out.length ? c.json(out) : c.body(null, 202);
+  }
+  const res = await handleRpc(body as never, ctx);
+  return res === null ? c.body(null, 202) : c.json(res);
+});
+app.get("/mcp", (c) => c.json({ error: "use POST" }, 405));
 
 app.get("/api/incidents/cross-domain", async (c) => {
   const d = db(c);

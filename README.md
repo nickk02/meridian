@@ -42,7 +42,7 @@ Feeds are pulled on a schedule and archived as raw JSON in R2, then normalized i
 
 ## The object model
 
-Every event normalizes to a typed object: `{ id, domain, lat, lon, timestamp, severity, source, source_url, fetched_at, confidence, properties }`, tagged with one of 13 domains plus country and admin-1 region. Feeds are live today for seismic, environmental, disaster, space and health; maritime and aviation are live overlays. Conflict, energy, transport, civic, political and other are defined but have no feed yet. Domains and regions are first-class, so "scopes" (for example, Europe today, or global maritime and energy) are simply saved filters over the same data.
+Every event normalizes to a typed object: `{ id, domain, lat, lon, timestamp, severity, source, source_url, fetched_at, confidence, properties }`, tagged with one of 13 domains plus country and admin-1 region. Feeds are live today for seismic, environmental, disaster, space, health and transport (US airport closures and delays); maritime and aviation are live overlays. Conflict, energy, civic, political and other are defined but have no feed yet. Domains and regions are first-class, so "scopes" (for example, Europe today, or global maritime and energy) are simply saved filters over the same data.
 
 Spatio-temporally clustered events are folded into incidents: one anchor event plus the events that occur within a tight distance and time window of it, each member linked to the anchor with a stated basis. The cluster is anchor-radial by design, so an incident cannot sprawl across unrelated regions.
 
@@ -69,6 +69,10 @@ Cloudflare Worker (Hono)
   /api/incidents/cross-domain co-causal cross-type incidents
   /api/incident/:id           incident detail + members
   /api/entity/:id     resolved entity + its events
+  /api/risk, /api/risk/:iso3  country risk index with the events behind each score
+  /api/brief/:iso3    cited country brief (Workers AI, every sentence cites events)
+  /mcp                MCP server (Streamable HTTP), read-only tools
+  /api/openapi.json, /llms.txt  machine-readable API description
   /api/action         write audited action + state
   /api/ingest/run     guarded manual ingest (token-protected)
   *                   SPA static assets (Vite build in ./dist)
@@ -136,14 +140,18 @@ Meridian draws only on official, public, free, and legal feeds. Live layers toda
 
 Fast-moving live layers (global AIS vessels, satellites) are kept out of the durable ontology and rendered as overlays: a SQLite-backed Durable Object holds the aisstream.io WebSocket open in bounded windows and serves vessel snapshots, and satellite positions are propagated client-side from orbital elements. Both stay within the free tier.
 
+## Country risk, briefs and programmatic access
+
+The country risk index scores each country 0 to 100 from the events Meridian currently holds, weighted by domain, severity, confidence and age, with each domain capped so one dense feed cannot fill the scale. It is computed at read time, so it costs no D1 writes. Every score lists the events behind it. It measures hazardous activity seen by Meridian's feeds, not a forecast, and countries with denser feeds (the US via NWS) read higher.
+
+Briefs are written by Workers AI from a country's top events. Every sentence must cite those events; uncited sentences are dropped and nothing is returned if none survive. The MCP server at `/mcp` exposes events, incidents, risk and briefs. `tools/meridian-cli.mjs` is a dependency-free command-line client (`MERIDIAN_URL` sets the deployment).
+
 ## Roadmap
 
 Not yet live, in build order:
 
 * Shared-entity and semantic correlation (Vectorize embeddings + Workers AI), beyond the spatio-temporal and cross-domain links shipping today.
-* Grounded event summaries via Workers AI, cited to sources, never invented.
-* Live-updating mode: new events animate onto the map as they arrive (a Durable Object WebSocket ticker, once sub-minute latency justifies leaving pure free-tier).
-* Feeds for the empty domains: conflict, political, energy, transport, civic.
+* Feeds for the empty domains: conflict, political, energy, civic. Transport covers US airports only.
 
 ## Scope and ethics
 

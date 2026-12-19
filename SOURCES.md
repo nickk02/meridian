@@ -26,6 +26,7 @@ waves; this list grows with them.
 | ADS-B aircraft | aviation | airplanes.live | 0.85 | airplanes.live | Public, non-commercial use |
 | Digitraffic AIS | maritime | Fintraffic (Finnish Transport) | 0.85 | digitraffic.fi | CC BY 4.0 |
 | WHO Disease Outbreak News | health | World Health Organization | 0.92 | who.int/api/news | Official, public |
+| FAA airport status | transport | Federal Aviation Administration (NAS Status) | 0.95 | nasstatus.faa.gov | US government, public. Airport positions from OurAirports (public domain) |
 
 ## Notes
 
