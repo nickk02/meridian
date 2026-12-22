@@ -6,7 +6,7 @@
 
 import type { CountryRisk } from "./risk";
 
-const MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 const TTL_SECONDS = 6 * 3600;
 
 export interface Brief {
