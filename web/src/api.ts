@@ -3,7 +3,6 @@ import type {
   OntologyObject,
   OntologyLink,
   ActionLogEntry,
-  Annotation,
 } from "../../shared/types";
 
 async function getJson<T>(url: string): Promise<T> {
@@ -23,17 +22,4 @@ export const api = {
     }>(`/api/object/${encodeURIComponent(id)}`),
   activity: () => getJson<ActionLogEntry[]>("/api/activity"),
 
-  async action(body: {
-    object_id: string;
-    action: string;
-    payload?: unknown;
-  }): Promise<{ ok: boolean; state?: Record<string, number>; annotation?: Annotation }> {
-    const res = await fetch("/api/action", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) throw new Error(`/api/action -> ${res.status}`);
-    return res.json();
-  },
 };

@@ -29,7 +29,6 @@ export function App() {
   const [severityMin, setSeverityMin] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<"map" | "graph">("map");
-  const [activityVersion, setActivityVersion] = useState(0);
   const [layersOpen, setLayersOpen] = useState(false);
   // Live-overlay visibility, owned here so the Layers control and the map share it.
   const [satsOn, setSatsOn] = useState(true);
@@ -62,7 +61,6 @@ export function App() {
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
-  const onActed = () => setActivityVersion((v) => v + 1);
 
   const layerControl = (collapsible: boolean) =>
     onto.loaded ? (
@@ -157,7 +155,7 @@ export function App() {
             title="Inspector"
           >
             <div className="mer-drawer-body">
-              <Inspector selectedId={selectedId} typeMap={typeMap} onSelect={setSelectedId} onActed={onActed} />
+              <Inspector selectedId={selectedId} typeMap={typeMap} onSelect={setSelectedId} />
             </div>
           </Drawer>
         ) : (
@@ -169,7 +167,7 @@ export function App() {
             >
               <Icon icon="cross" size={14} />
             </button>
-            <Inspector selectedId={selectedId} typeMap={typeMap} onSelect={setSelectedId} onActed={onActed} />
+            <Inspector selectedId={selectedId} typeMap={typeMap} onSelect={setSelectedId} />
           </aside>
         ))}
 
@@ -181,7 +179,6 @@ export function App() {
         newIds={onto.newIds}
         selectedId={selectedId}
         onSelect={setSelectedId}
-        activityVersion={activityVersion}
       />
     </div>
   );

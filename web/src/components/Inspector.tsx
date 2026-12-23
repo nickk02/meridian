@@ -1,21 +1,11 @@
-import { useState } from "react";
-import {
-  Button,
-  ButtonGroup,
-  HTMLTable,
-  Icon,
-  Tag,
-  TextArea,
-} from "@blueprintjs/core";
+import { HTMLTable, Icon, Tag } from "@blueprintjs/core";
 import type { ObjectType } from "../../../shared/types";
 import { useObjectDetail } from "../hooks";
-import { api } from "../api";
 
 interface Props {
   selectedId: string | null;
   typeMap: Map<string, ObjectType>;
   onSelect: (id: string) => void;
-  onActed: () => void;
 }
 
 const SEVERITY_LABEL = ["", "LOW", "MODERATE", "HIGH", "CRITICAL"];
@@ -25,29 +15,8 @@ function fmtTs(ts: number): string {
   return new Date(ts).toISOString().replace("T", " ").slice(0, 19) + "Z";
 }
 
-export function Inspector({ selectedId, typeMap, onSelect, onActed }: Props) {
-  const { detail, refresh } = useObjectDetail(selectedId);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function act(action: string, payload?: Record<string, unknown>) {
-    if (!detail) return;
-    setBusy(true);
-    try {
-      await api.action({ object_id: detail.object.id, action, payload });
-      await refresh();
-      onActed();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submitNote() {
-    const text = note.trim();
-    if (!text) return;
-    await act("ANNOTATE", { text });
-    setNote("");
-  }
+export function Inspector({ selectedId, typeMap, onSelect }: Props) {
+  const { detail } = useObjectDetail(selectedId);
 
   return (
     <div>
@@ -81,28 +50,6 @@ export function Inspector({ selectedId, typeMap, onSelect, onActed }: Props) {
               </Tag>
             )}
           </div>
-
-          <ButtonGroup fill className="mer-actions">
-            <Button
-              small
-              icon="eye-open"
-              active={detail.state.watch === 1}
-              loading={busy}
-              onClick={() => act(detail.state.watch === 1 ? "UNWATCH" : "WATCH")}
-            >
-              {detail.state.watch === 1 ? "Unwatch" : "Watch"}
-            </Button>
-            <Button
-              small
-              icon="flag"
-              intent={detail.state.flag === 1 ? "danger" : "none"}
-              active={detail.state.flag === 1}
-              loading={busy}
-              onClick={() => act(detail.state.flag === 1 ? "UNFLAG" : "FLAG")}
-            >
-              {detail.state.flag === 1 ? "Unflag" : "Flag"}
-            </Button>
-          </ButtonGroup>
 
           <div className="mer-kv">
             <span>LAT</span>
@@ -194,20 +141,7 @@ export function Inspector({ selectedId, typeMap, onSelect, onActed }: Props) {
             </div>
           )}
 
-          <div className="mer-sub">ANNOTATIONS</div>
-          <div className="mer-note-entry">
-            <TextArea
-              fill
-              small
-              growVertically
-              value={note}
-              placeholder="Add an audited note..."
-              onChange={(e) => setNote(e.target.value)}
-            />
-            <Button small intent="primary" disabled={!note.trim() || busy} onClick={submitNote}>
-              Annotate
-            </Button>
-          </div>
+          {detail.annotations.length > 0 && <div className="mer-sub">ANNOTATIONS</div>}
           {detail.annotations.map((a) => (
             <div key={a.id} className="mer-annotation">
               <div className="mer-annotation-meta mer-mono">

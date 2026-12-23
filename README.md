@@ -73,7 +73,7 @@ Cloudflare Worker (Hono)
   /api/brief/:iso3    cited country brief (Workers AI, every sentence cites events)
   /mcp                MCP server (Streamable HTTP), read-only tools
   /api/openapi.json, /llms.txt  machine-readable API description
-  /api/action         write audited action + state
+  /api/action         write audited action + state (bearer token)
   /api/ingest/run     guarded manual ingest (token-protected)
   *                   SPA static assets (Vite build in ./dist)
         |

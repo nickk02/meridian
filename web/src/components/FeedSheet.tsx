@@ -12,7 +12,6 @@ interface Props {
   newIds: Set<string>;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  activityVersion: number;
 }
 
 const COLLAPSED_NARROW = 46; // ticker-only height, mobile and narrow desktop
@@ -108,7 +107,7 @@ export function FeedSheet(props: Props) {
           <div className="mer-sheet-body">
             {showHistory ? (
               <div className="mer-sheet-history">
-                <ActivityLog version={props.activityVersion} onSelect={onSelect} />
+                <ActivityLog onSelect={onSelect} />
               </div>
             ) : (
               <FeedView
