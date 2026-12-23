@@ -20,7 +20,9 @@ const PRESETS: { label: string; domains: Domain[] }[] = [
 ];
 
 function fmtClock(ts: number): string {
-  return new Date(ts).toISOString().slice(11, 19) + "Z";
+  const iso = new Date(ts).toISOString();
+  const today = iso.slice(0, 10) === new Date().toISOString().slice(0, 10);
+  return (today ? "" : iso.slice(5, 10) + " ") + iso.slice(11, 19) + "Z";
 }
 function fmtAge(ts: number): string {
   const m = Math.round((Date.now() - ts) / 60000);

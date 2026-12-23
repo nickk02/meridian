@@ -158,10 +158,13 @@ export function Inspector({ selectedId, typeMap, onSelect, onActed }: Props) {
               <div className="mer-sub">PROPERTIES</div>
               <HTMLTable compact striped className="mer-props">
                 <tbody>
-                  {Object.entries(detail.object.props).map(([k, v]) => (
+                  {Object.entries(detail.object.props)
+                    // The source link above already carries this URL.
+                    .filter(([, v]) => v !== detail.object.source_url)
+                    .map(([k, v]) => (
                     <tr key={k}>
                       <td className="mer-mono mer-prop-k">{k}</td>
-                      <td className="mer-mono">{String(v)}</td>
+                      <td className="mer-mono">{typeof v === "number" ? Number(v.toFixed(3)) : String(v)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -23,8 +23,11 @@ const collapsedHeight = () =>
 const SNAP_MARGIN = 28;
 const DEFAULT_OPEN = () => Math.round(window.innerHeight * 0.6);
 
+// Time alone for today's events, month and day added for any other date.
 function fmtClock(ts: number): string {
-  return new Date(ts).toISOString().slice(11, 16) + "Z";
+  const iso = new Date(ts).toISOString();
+  const today = iso.slice(0, 10) === new Date().toISOString().slice(0, 10);
+  return (today ? "" : iso.slice(5, 10) + " ") + iso.slice(11, 16) + "Z";
 }
 
 // The bottom event feed. Three states: a thin live ticker (collapsed default),
@@ -37,9 +40,10 @@ export function FeedSheet(props: Props) {
   const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null);
   const expanded = height > collapsedHeight() + SNAP_MARGIN;
 
-  // Newest events, newest first, for the ticker.
+  // Newest events, newest first, for the ticker. Scheduled launches carry a
+  // future time, so they are not "live" yet.
   const ticker = useMemo(
-    () => [...objects].sort((a, b) => b.ts - a.ts).slice(0, 18),
+    () => objects.filter((o) => o.ts <= Date.now()).sort((a, b) => b.ts - a.ts).slice(0, 18),
     [objects],
   );
   const freshCount = useMemo(
