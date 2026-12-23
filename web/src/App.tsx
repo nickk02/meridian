@@ -17,7 +17,6 @@ import { OverlayChips } from "./components/OverlayChips";
 import { Inspector } from "./components/Inspector";
 import { GraphView } from "./components/GraphView";
 import { FeedSheet } from "./components/FeedSheet";
-import { BootOverlay } from "./components/BootOverlay";
 import { RiskPanel } from "./components/RiskPanel";
 
 export function App() {
@@ -32,16 +31,10 @@ export function App() {
   const [tab, setTab] = useState<"map" | "graph">("map");
   const [activityVersion, setActivityVersion] = useState(0);
   const [layersOpen, setLayersOpen] = useState(false);
-  const [booting, setBooting] = useState(true);
   // Live-overlay visibility, owned here so the Layers control and the map share it.
   const [satsOn, setSatsOn] = useState(true);
   const [shipsOn, setShipsOn] = useState(true);
   const [planesOn, setPlanesOn] = useState(true);
-
-  useEffect(() => {
-    const id = window.setTimeout(() => setBooting(false), 3100);
-    return () => window.clearTimeout(id);
-  }, []);
 
   useEffect(() => {
     if (onto.types.length && visible.size === 0) {
@@ -144,8 +137,10 @@ export function App() {
       {tab === "map" && !isMobile && (
         <>
           {overlayChips}
-          <RiskPanel onSelect={setSelectedId} />
-          <div className="mer-layerctrl-overlay">{layerControl(true)}</div>
+          <div className="mer-left-rail">
+            <div className="mer-layerctrl-overlay">{layerControl(true)}</div>
+            <RiskPanel onSelect={setSelectedId} />
+          </div>
         </>
       )}
       {tab === "map" && isMobile && overlayChips}
@@ -192,82 +187,89 @@ export function App() {
   );
 
   return (
-    <>
-      {booting && <BootOverlay />}
-      <div className="mer-shell mer-revealing">
-        <Navbar className="mer-navbar">
-          <NavbarGroup align={Alignment.LEFT}>
-            {isMobile && (
-              <Button
-                minimal
-                icon="layers"
-                aria-label="Layers"
-                className="mer-nav-btn"
-                onClick={() => setLayersOpen(true)}
-              />
-            )}
-            <div>
-              <div className="mer-brand">MERIDIAN</div>
-              <div className="mer-brand-sub">Connecting the world's events in real time.</div>
-            </div>
-            {!isMobile && <span style={{ width: 24 }} />}
-            {!isMobile && viewToggle}
-          </NavbarGroup>
-          <NavbarGroup align={Alignment.RIGHT}>
-            {!isMobile && (
-              <>
-                <Tag minimal className="mer-mono" style={{ marginRight: 10 }}>
-                  {onto.objects.length} OBJECTS
-                </Tag>
-                <Tag minimal className="mer-mono mer-stat-extra" style={{ marginRight: 10 }}>
-                  {onto.links.length} LINKS
-                </Tag>
-                <Tag minimal className="mer-mono mer-stat-extra" style={{ marginRight: 10 }}>
-                  {new Set(onto.objects.map((o) => o.domain)).size} DOMAINS
-                </Tag>
-              </>
-            )}
-            <Tag
+    <div className="mer-shell">
+      <Navbar className="mer-navbar">
+        <NavbarGroup align={Alignment.LEFT}>
+          {isMobile && (
+            <Button
               minimal
-              intent={onto.status === "ok" ? "success" : onto.status === "down" ? "danger" : "none"}
-              className="mer-mono"
-            >
-              <span
-                className={`mer-status-dot ${
-                  onto.status === "ok" ? "ok" : onto.status === "down" ? "down" : "idle"
-                }`}
-              />
-              {!isMobile && `FEED ${onto.status.toUpperCase()}`}
-            </Tag>
-            {!isMobile && (
-              <>
-                <span style={{ width: 16 }} />
-                <span className="mer-clock">
-                  {clock}
-                  <span className="mer-clock-z">UTC</span>
-                </span>
-              </>
-            )}
-            {isMobile && <span style={{ width: 8 }} />}
-            {isMobile && viewToggle}
-          </NavbarGroup>
-        </Navbar>
-
-        {stage}
-
-        {isMobile && (
-          <Drawer
-            isOpen={layersOpen}
-            onClose={() => setLayersOpen(false)}
-            position="left"
-            size={DrawerSize.SMALL}
-            className="bp5-dark mer-drawer"
-            title="Layers"
+              icon="layers"
+              aria-label="Layers"
+              className="mer-nav-btn"
+              onClick={() => setLayersOpen(true)}
+            />
+          )}
+          <div>
+            <div className="mer-brand">MERIDIAN</div>
+            <div className="mer-brand-sub">Connecting the world's events in real time.</div>
+          </div>
+          {!isMobile && <span style={{ width: 24 }} />}
+          {!isMobile && viewToggle}
+        </NavbarGroup>
+        <NavbarGroup align={Alignment.RIGHT}>
+          {!isMobile && (
+            <>
+              <Tag minimal className="mer-mono" style={{ marginRight: 10 }}>
+                {onto.objects.length} OBJECTS
+              </Tag>
+              <Tag minimal className="mer-mono mer-stat-extra" style={{ marginRight: 10 }}>
+                {onto.links.length} LINKS
+              </Tag>
+              <Tag minimal className="mer-mono mer-stat-extra" style={{ marginRight: 10 }}>
+                {new Set(onto.objects.map((o) => o.domain)).size} DOMAINS
+              </Tag>
+            </>
+          )}
+          <Tag
+            minimal
+            intent={onto.status === "ok" ? "success" : onto.status === "down" ? "danger" : "none"}
+            className="mer-mono"
+            aria-label={`Feed status: ${onto.status}`}
+            title={`Feed status: ${onto.status}`}
           >
-            <div className="mer-drawer-body">{layerControl(false)}</div>
-          </Drawer>
-        )}
-      </div>
-    </>
+            <span
+              className={`mer-status-dot ${
+                onto.status === "ok" ? "ok" : onto.status === "down" ? "down" : "idle"
+              }`}
+            />
+            {!isMobile && `FEED ${onto.status.toUpperCase()}`}
+          </Tag>
+          {!isMobile && (
+            <>
+              <span style={{ width: 16 }} />
+              <span className="mer-clock">
+                {clock}
+                <span className="mer-clock-z">UTC</span>
+              </span>
+            </>
+          )}
+          {isMobile && <span style={{ width: 8 }} />}
+          {isMobile && viewToggle}
+        </NavbarGroup>
+      </Navbar>
+
+      {stage}
+
+      {isMobile && (
+        <Drawer
+          isOpen={layersOpen}
+          onClose={() => setLayersOpen(false)}
+          position="left"
+          size={DrawerSize.SMALL}
+          className="bp5-dark mer-drawer"
+          title="Layers"
+        >
+          <div className="mer-drawer-body">
+            {layerControl(false)}
+            <RiskPanel
+              onSelect={(id) => {
+                setLayersOpen(false);
+                setSelectedId(id);
+              }}
+            />
+          </div>
+        </Drawer>
+      )}
+    </div>
   );
 }

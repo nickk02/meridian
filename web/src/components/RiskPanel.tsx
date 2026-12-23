@@ -51,7 +51,7 @@ export function RiskPanel({ onSelect }: Props) {
       {open && (
         <div className="mer-risk-panel">
           <div className="mer-risk-note">
-            Hazardous activity seen by Meridian's feeds, 0 to 100. Not a forecast. No score means no coverage, not safety. Countries with denser feeds read higher.
+            Hazardous activity seen by Meridian's feeds, 0 to 100. Not a forecast. No score means no coverage, not safety. Countries with denser feeds read higher. The signed number is the 24-hour change.
           </div>
           {failed && <div className="mer-risk-note">Risk data unavailable.</div>}
           {rows.map((r) => (
