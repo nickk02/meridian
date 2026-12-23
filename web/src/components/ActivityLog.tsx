@@ -5,7 +5,6 @@ import type { ActionLogEntry } from "../../../shared/types";
 import { api } from "../api";
 
 interface Props {
-  version: number;
   onSelect: (id: string) => void;
 }
 
@@ -21,7 +20,7 @@ function fmtTs(ts: number): string {
   return new Date(ts).toISOString().replace("T", " ").slice(11, 19);
 }
 
-export function ActivityLog({ version, onSelect }: Props) {
+export function ActivityLog({ onSelect }: Props) {
   const [entries, setEntries] = useState<ActionLogEntry[]>([]);
 
   useEffect(() => {
@@ -40,7 +39,7 @@ export function ActivityLog({ version, onSelect }: Props) {
       alive = false;
       window.clearInterval(id);
     };
-  }, [version]);
+  }, []);
 
   return (
     <>
@@ -50,8 +49,7 @@ export function ActivityLog({ version, onSelect }: Props) {
       </div>
       {entries.length === 0 ? (
         <div className="mer-empty">
-          Audit trail is empty. Watch, flag, or annotate an object to write the
-          first audited action.
+          Audit trail is empty.
         </div>
       ) : (
         <div className="mer-activity">

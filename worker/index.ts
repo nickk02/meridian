@@ -21,6 +21,7 @@ import { runIngest } from "./ingest";
 import { correlateSemantic } from "./semantic";
 import { cachedFetchJson } from "./cache";
 import { ActionBody, applyAction } from "./actions";
+import { getTle } from "./tle";
 import { loadRisk } from "./riskData";
 import { getBrief } from "./brief";
 import { handleRpc } from "./mcp";
@@ -83,28 +84,8 @@ app.get("/api/types", async (c) => {
 // positions), and serve as text. Proxying handles CORS and shields CelesTrak
 // from per-client load.
 app.get("/api/tle", async (c) => {
-  const cache = c.env.CACHE;
-  const KEY = "tle:v1";
-  if (cache) {
-    const hit = await cache.get(KEY);
-    if (hit) return c.text(hit);
-  }
-  const groups = ["stations", "gps-ops", "visual"];
-  try {
-    const parts = await Promise.all(
-      groups.map((g) =>
-        fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=tle`, {
-          headers: { "user-agent": "meridian-cop" },
-        }).then((r) => (r.ok ? r.text() : "")),
-      ),
-    );
-    const body = parts.join("\n").replace(/\r/g, "").trim();
-    if (!body) return c.text("", 502);
-    if (cache) await cache.put(KEY, body, { expirationTtl: 3600 });
-    return c.text(body);
-  } catch {
-    return c.text("", 502);
-  }
+  const body = await getTle(c.env.CACHE);
+  return body ? c.text(body) : c.text("", 502);
 });
 
 app.get("/api/objects", async (c) => {
@@ -295,7 +276,13 @@ app.get("/api/activity", async (c) => {
 });
 
 // Audited action: write state + append to actions_log. Validated with zod.
+// Guarded by the bearer token: what it writes is shown to every visitor.
 app.post("/api/action", async (c) => {
+  const token = c.env.INGEST_TOKEN;
+  if (!token) return c.json({ error: "writes disabled" }, 403);
+  if (c.req.header("authorization") !== `Bearer ${token}`) {
+    return c.json({ error: "unauthorized" }, 401);
+  }
   const d = db(c);
   if (!d) return c.json(NO_DB, 503);
   let body: unknown;
@@ -385,6 +372,8 @@ export default {
     ctx: ExecutionContext,
   ): Promise<void> {
     if (!env.DB) return;
+    // Refills the satellite copy here so a visitor does not wait on CelesTrak.
+    ctx.waitUntil(getTle(env.CACHE).then(() => undefined));
     ctx.waitUntil(
       runIngest(env.DB, env.CACHE, env.RAW, { keys: adapterKeys(env) }).then(() => undefined),
     );

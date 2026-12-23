@@ -618,10 +618,6 @@ body,
   white-space: nowrap;
 }
 
-.mer-actions {
-  margin: 14px 0;
-}
-
 .mer-sub {
   font-family: var(--mer-mono);
   font-size: 9px;
@@ -680,16 +676,6 @@ body,
 }
 .mer-neighbor-kind {
   flex-shrink: 0;
-}
-
-.mer-note-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.mer-note-entry .bp5-button {
-  align-self: flex-end;
 }
 
 .mer-annotation {
