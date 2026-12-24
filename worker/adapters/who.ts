@@ -4,6 +4,7 @@ import { cachedFetchJson } from "../cache";
 import countries from "../geo/countries.json";
 
 const WHO_BASE = "https://www.who.int/api/news/diseaseoutbreaknews";
+const WHO_ARTICLES = "https://www.who.int/emergencies/disease-outbreak-news/item/";
 
 interface Country {
   iso3: string;
@@ -136,7 +137,7 @@ export function normalizeWho(feed: WhoResponse): IngestObject[] {
       admin0,
       props: {
         overview: stripHtml(item.Overview),
-        url: `https://www.who.int${item.ItemDefaultUrl}`,
+        url: new URL(item.ItemDefaultUrl.replace(/^\/(?!emergencies\/)/, ""), WHO_ARTICLES).toString(),
       },
     });
   }
