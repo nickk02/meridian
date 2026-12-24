@@ -70,7 +70,7 @@ const NO_DB = { error: "database not bound" } as const;
 function clampLimit(raw: string | undefined, def: number, max: number): number {
   const n = Number(raw);
   if (!Number.isFinite(n) || n <= 0) return def;
-  return Math.min(Math.floor(n), max);
+  return Math.min(Math.max(1, Math.floor(n)), max);
 }
 
 app.get("/api/types", async (c) => {
@@ -179,6 +179,7 @@ app.get("/api/ais", async (c) => {
   const qs = wantsDebug ? "?debug=1" : wantsRun ? "?run=1" : "";
   const resp = await stub.fetch(`https://ais/snapshot${qs}`);
   return new Response(await resp.text(), {
+    status: resp.status,
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 });

@@ -5,7 +5,7 @@
 // runtime (icon-color carries severity) and add a thin dark keyline for contrast
 // on both land and water.
 
-import type maplibregl from "maplibre-gl";
+import type * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification } from "maplibre-gl";
 
 // 24x24 viewBox inner markup. Line icons use stroke; a few read better as solid

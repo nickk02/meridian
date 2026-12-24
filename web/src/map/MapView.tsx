@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
+import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { GeoJSONSource, ExpressionSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection, Feature } from "geojson";
@@ -20,6 +21,10 @@ import {
 import { fetchAis } from "./ais";
 import { fetchAircraft } from "./aircraft";
 import { computeTerminator } from "./terminator";
+
+// MapLibre's default worker path is relative to its module. Vite bundles that
+// module into the app, so emit the worker explicitly and use its built URL.
+maplibregl.setWorkerUrl(mapWorkerUrl);
 
 interface Props {
   objects: OntologyObject[];

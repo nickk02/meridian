@@ -178,6 +178,7 @@ async function upsertObjects(
   db: D1Database,
   items: IngestObject[],
   now: number,
+  sourceFetchedAt: ReadonlyMap<string, number>,
 ): Promise<void> {
   const stmt = db.prepare(UPSERT);
   // Chunk so a single batch stays well within D1 statement limits.
@@ -195,7 +196,7 @@ async function upsertObjects(
           o.ts,
           o.source,
           sourceUrlFor(o),
-          now,
+          sourceFetchedAt.get(o.source) ?? now,
           confidenceFor(o.source, o.ts, now),
           SOURCE_DOMAIN[o.source] ?? "other",
           o.admin0 ?? null,
@@ -227,14 +228,15 @@ export async function runIngest(
   const collected: IngestObject[] = [];
   const sources: IngestResult["sources"] = [];
   const errors: IngestResult["errors"] = [];
+  const sourceFetchedAt = new Map<string, number>();
 
   // The "heavy" cycle (forced, or the ~hourly link-rebuild interval) also drives
   // the gated high-volume feeds (FIRMS). On the 15-min cron between heavy cycles
   // those feeds are skipped to keep writes inside the free-tier budget.
-  const lastLink = await db
-    .prepare("SELECT MAX(created_ts) AS m FROM links WHERE kind != 'CORRELATED_WITH'")
+  const lastHeavy = await db
+    .prepare("SELECT completed_at AS m FROM ingest_state WHERE id = 'heavy'")
     .first<{ m: number | null }>();
-  const heavyCycle = Boolean(opts.forceLinks) || !lastLink?.m || ran - lastLink.m >= LINK_REBUILD_MS;
+  const heavyCycle = Boolean(opts.forceLinks) || !lastHeavy?.m || ran - lastHeavy.m >= LINK_REBUILD_MS;
 
   for (const adapter of ADAPTERS) {
     if (GATED_SOURCES.has(adapter.source) && !heavyCycle) continue;
@@ -261,6 +263,7 @@ export async function runIngest(
           const stored = await raw.get(`raw/${adapter.source}/latest.json`);
           if (stored) {
             const items = adapter.normalize(JSON.parse(await stored.text()));
+            sourceFetchedAt.set(adapter.source, stored.uploaded.getTime());
             collected.push(...items);
             sources.push({ source: adapter.source, count: items.length, stale: true });
             continue;
@@ -288,7 +291,7 @@ export async function runIngest(
     }
   }
 
-  await upsertObjects(db, clean, ran);
+  await upsertObjects(db, clean, ran, sourceFetchedAt);
   const ents = await resolveEntities(db, clean, ran);
 
   // Drop dynamic objects not refreshed recently; anchors are permanent.
@@ -328,6 +331,12 @@ export async function runIngest(
     incidents = corr.incidents;
     correlatedLinks = corr.correlatedLinks;
     crossIncidents = corr.crossIncidents;
+    // A link write does not prove correlation finished. Record completion only
+    // after both rebuilds succeed, including successful empty rebuilds.
+    await db.prepare(
+      "INSERT INTO ingest_state (id, completed_at) VALUES ('heavy', ?1) " +
+      "ON CONFLICT(id) DO UPDATE SET completed_at = excluded.completed_at",
+    ).bind(Date.now()).run();
   }
 
   return {
