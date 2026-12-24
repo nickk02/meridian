@@ -84,7 +84,9 @@ test("unknown API routes return JSON rather than the SPA", async () => {
 test("malformed actions fail before database queries", async () => {
   const DB = { prepare() { throw new Error("must not query database"); } };
   for (const body of ["invalid json", JSON.stringify({ object_id: "x", action: "DELETE" })]) {
-    const response = await request("/api/action", { DB }, { method: "POST", headers: { "content-type": "application/json" }, body });
+    const response = await request("/api/action", { DB, INGEST_TOKEN: "test-only" }, {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer test-only" }, body,
+    });
     assert.equal(response.status, 400);
   }
 });

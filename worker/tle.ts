@@ -19,17 +19,30 @@ async function fetchGroup(group: string): Promise<string> {
   }
 }
 
+// The cache is optional: a KV failure must not fail the request.
+async function read(cache: KVNamespace | undefined, key: string): Promise<string | null> {
+  try {
+    return (await cache?.get(key)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // Returns "" only when CelesTrak gave nothing and no earlier copy exists.
 export async function getTle(cache: KVNamespace | undefined): Promise<string> {
-  const fresh = await cache?.get(FRESH_KEY);
+  const fresh = await read(cache, FRESH_KEY);
   if (fresh) return fresh;
 
   const parts = await Promise.all(GROUPS.map(fetchGroup));
   const body = parts.filter(Boolean).join("\n");
   if (parts.every(Boolean)) {
-    await cache?.put(FRESH_KEY, body, { expirationTtl: 3600 });
-    await cache?.put(LAST_GOOD_KEY, body);
+    try {
+      await cache?.put(FRESH_KEY, body, { expirationTtl: 3600 });
+      await cache?.put(LAST_GOOD_KEY, body);
+    } catch {
+      // Serve the fetched data even when KV cannot store it.
+    }
     return body;
   }
-  return (await cache?.get(LAST_GOOD_KEY)) ?? body;
+  return (await read(cache, LAST_GOOD_KEY)) ?? body;
 }
